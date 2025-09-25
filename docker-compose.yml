@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  voice-bot:
+    build: .
+    container_name: voice-communication-bot
+    ports:
+      - "8080:8080/udp"
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=false
+      - UDP_HOST=0.0.0.0
+      - UDP_PORT=8080
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID}
+      - GOOGLE_CLOUD_CREDENTIALS_PATH=/app/credentials/google-cloud-key.json
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LOG_LEVEL=INFO
+      - LOG_FORMAT=json
+      - LOG_FILE_PATH=/app/logs/voice_bot.log
+    volumes:
+      - ./config:/app/config:ro
+      - ./credentials:/app/credentials:ro
+      - ./logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "scripts/health_check.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Development service
+  voice-bot-dev:
+    build: .
+    container_name: voice-communication-bot-dev
+    ports:
+      - "8081:8080/udp"
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - UDP_HOST=0.0.0.0
+      - UDP_PORT=8080
+      - GOOGLE_CLOUD_PROJECT_ID=${GOOGLE_CLOUD_PROJECT_ID}
+      - GOOGLE_CLOUD_CREDENTIALS_PATH=/app/credentials/google-cloud-key.json
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LOG_LEVEL=DEBUG
+      - LOG_FORMAT=json
+      - LOG_FILE_PATH=/app/logs/voice_bot_dev.log
+    volumes:
+      - ./config:/app/config:ro
+      - ./credentials:/app/credentials:ro
+      - ./logs:/app/logs
+      - ./src:/app/src:ro
+    restart: unless-stopped
+    profiles:
+      - dev
+
+networks:
+  default:
+    name: voice-bot-network
